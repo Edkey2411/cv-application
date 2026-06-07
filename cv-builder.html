@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CV Builder</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:#f4f1eb;font-family:'Inter',sans-serif;min-height:100vh;color:#1a1a1a}
+:root{
+  --bg:#f4f1eb;--white:#fff;--card:#fff;
+  --ink:#1a1a1a;--ink2:#555;--ink3:#888;
+  --acc:#c84b31;--acc2:#a83820;--acc-l:#fdf0ed;
+  --blue:#2563eb;--blue-l:#eff6ff;
+  --green:#16a34a;--green-l:#f0fdf4;
+  --border:#e2ddd6;--border2:#d0c9bf;
+  --radius:10px;--radius-lg:16px;
+}
+input,textarea{font-family:'Inter',sans-serif}
+button{font-family:'Inter',sans-serif;cursor:pointer}
+
+/* ── LAYOUT ── */
+.app{display:grid;grid-template-columns:420px 1fr;min-height:100vh;gap:0}
+@media(max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr}}
+
+/* ── LEFT PANEL (EDITOR) ── */
+.editor{background:var(--white);border-right:1px solid var(--border);padding:2rem 1.75rem;overflow-y:auto;max-height:100vh;position:sticky;top:0}
+.editor-title{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:800;color:var(--ink);margin-bottom:.25rem}
+.editor-sub{font-size:.8rem;color:var(--ink3);margin-bottom:2rem}
+
+/* ── SECTIONS ── */
+.section{margin-bottom:1.5rem;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.85rem 1.1rem;background:var(--bg);
+  border-bottom:1px solid var(--border);
+}
+.section-title{font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--ink2)}
+.section-icon{font-size:1rem;margin-right:.5rem}
+.section-body{padding:1.1rem}
+
+/* ── FORM ── */
+.field{margin-bottom:.9rem}
+.field label{display:block;font-size:.73rem;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.35rem}
+.field input,.field textarea{
+  width:100%;padding:.55rem .75rem;border:1.5px solid var(--border2);border-radius:var(--radius);
+  font-size:.88rem;color:var(--ink);background:var(--white);
+  transition:border-color .15s,box-shadow .15s;
+}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(200,75,49,.1)}
+.field textarea{resize:vertical;min-height:70px;line-height:1.5}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem 1rem;border-radius:8px;font-size:.8rem;font-weight:600;border:none;transition:all .15s}
+.btn-primary{background:var(--acc);color:#fff}
+.btn-primary:hover{background:var(--acc2)}
+.btn-ghost{background:transparent;color:var(--ink2);border:1.5px solid var(--border2)}
+.btn-ghost:hover{border-color:var(--acc);color:var(--acc)}
+.btn-danger{background:transparent;color:#dc2626;border:1.5px solid #fca5a5}
+.btn-danger:hover{background:#fef2f2}
+.btn-add{width:100%;padding:.6rem;border:1.5px dashed var(--border2);border-radius:var(--radius);background:transparent;color:var(--ink3);font-size:.82rem;font-weight:600;transition:all .15s;margin-top:.5rem}
+.btn-add:hover{border-color:var(--acc);color:var(--acc);background:var(--acc-l)}
+.btn-group{display:flex;gap:.5rem;margin-top:.75rem}
+
+/* ── ENTRY CARD (edit mode multi) ── */
+.entry-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:.9rem;margin-bottom:.75rem}
+.entry-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.entry-num{font-size:.7rem;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em}
+
+/* ── RIGHT PANEL (PREVIEW) ── */
+.preview{background:var(--bg);padding:2.5rem 2rem;overflow-y:auto;max-height:100vh}
+.preview-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.15em;color:var(--ink3);margin-bottom:1rem;text-align:center}
+
+/* ── CV DOCUMENT ── */
+.cv{
+  background:var(--white);max-width:680px;margin:0 auto;
+  border-radius:var(--radius-lg);border:1px solid var(--border);
+  overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.07);
+}
+.cv-header{background:var(--ink);padding:2.5rem 2.5rem 2rem;color:#fff}
+.cv-name{font-family:'Playfair Display',serif;font-size:2.2rem;font-weight:800;line-height:1.1;margin-bottom:.5rem}
+.cv-name:empty::after{content:'Votre Nom';color:rgba(255,255,255,.25)}
+.cv-contacts{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;margin-top:.75rem}
+.cv-contact{display:flex;align-items:center;gap:.4rem;font-size:.82rem;color:rgba(255,255,255,.75)}
+.cv-contact .ico{font-size:.9rem}
+.cv-body{padding:2rem 2.5rem}
+.cv-section{margin-bottom:2rem}
+.cv-section-title{
+  font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.18em;
+  color:var(--acc);border-bottom:2px solid var(--acc-l);padding-bottom:.4rem;margin-bottom:1.25rem;
+}
+.cv-entry{margin-bottom:1.25rem;padding-left:1rem;border-left:2px solid var(--border)}
+.cv-entry-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.2rem;flex-wrap:wrap;gap:.25rem}
+.cv-entry-title{font-size:.95rem;font-weight:600;color:var(--ink)}
+.cv-entry-date{font-size:.75rem;color:var(--acc);font-weight:600;background:var(--acc-l);padding:2px 8px;border-radius:4px}
+.cv-entry-sub{font-size:.83rem;color:var(--ink2);margin-bottom:.35rem}
+.cv-entry-desc{font-size:.82rem;color:var(--ink2);line-height:1.6;white-space:pre-wrap}
+.cv-empty{font-size:.82rem;color:var(--border2);font-style:italic;text-align:center;padding:1rem}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+/* ── HELPERS ── */
+const uid = () => Math.random().toString(36).slice(2);
+
+/* ── FIELD COMPONENT ── */
+function Field({ label, value, onChange, type='text', placeholder='' }) {
+  if (type === 'textarea') return (
+    <div className="field">
+      <label>{label}</label>
+      <textarea value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}/>
+    </div>
+  );
+  return (
+    <div className="field">
+      <label>{label}</label>
+      <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}/>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════
+   SECTION: INFOS GÉNÉRALES
+══════════════════════════════════════ */
+function PersonalSection() {
+  const init = { name:'', email:'', phone:'', title:'', location:'' };
+  const [editing, setEditing] = useState(true);
+  const [form, setForm]   = useState(init);
+  const [saved, setSaved] = useState(init);
+
+  const set = k => v => setForm(f => ({...f, [k]:v}));
+  const submit = () => { setSaved({...form}); setEditing(false); };
+  const edit   = () => { setForm({...saved}); setEditing(true); };
+
+  return (
+    <div className="section">
+      <div className="section-header">
+        <span><span className="section-icon">👤</span><span className="section-title">Informations personnelles</span></span>
+        {!editing && <button className="btn btn-ghost" onClick={edit}>✏️ Modifier</button>}
+      </div>
+      <div className="section-body">
+        {editing ? (
+          <>
+            <Field label="Nom complet" value={form.name} onChange={set('name')} placeholder="Jean Dupont"/>
+            <Field label="Titre / Poste visé" value={form.title} onChange={set('title')} placeholder="Développeur Web"/>
+            <div className="field-row">
+              <Field label="Email" type="email" value={form.email} onChange={set('email')} placeholder="jean@mail.com"/>
+              <Field label="Téléphone" value={form.phone} onChange={set('phone')} placeholder="+33 6 00 00 00 00"/>
+            </div>
+            <Field label="Localisation" value={form.location} onChange={set('location')} placeholder="Paris, France"/>
+            <div className="btn-group">
+              <button className="btn btn-primary" onClick={submit}>✓ Enregistrer</button>
+            </div>
+          </>
+        ) : (
+          <div style={{fontSize:'.85rem',color:'var(--ink2)',lineHeight:2}}>
+            {saved.name && <div><strong style={{color:'var(--ink)'}}>Nom :</strong> {saved.name}</div>}
+            {saved.title && <div><strong style={{color:'var(--ink)'}}>Titre :</strong> {saved.title}</div>}
+            {saved.email && <div><strong style={{color:'var(--ink)'}}>Email :</strong> {saved.email}</div>}
+            {saved.phone && <div><strong style={{color:'var(--ink)'}}>Tél :</strong> {saved.phone}</div>}
+            {saved.location && <div><strong style={{color:'var(--ink)'}}>Lieu :</strong> {saved.location}</div>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════
+   SECTION: FORMATION
+══════════════════════════════════════ */
+function EducationSection() {
+  const blank = () => ({ id:uid(), school:'', degree:'', start:'', end:'' });
+  const [entries, setEntries] = useState([blank()]);
+  const [editing, setEditing] = useState(true);
+  const [saved,   setSaved]   = useState([]);
+
+  const setField = (id, k, v) => setEntries(es => es.map(e => e.id===id ? {...e,[k]:v} : e));
+  const addEntry = () => setEntries(es => [...es, blank()]);
+  const delEntry = id => setEntries(es => es.filter(e => e.id !== id));
+  const submit = () => { setSaved(entries.filter(e => e.school)); setEditing(false); };
+  const edit   = () => { setEntries(saved.length ? [...saved] : [blank()]); setEditing(true); };
+
+  return (
+    <div className="section">
+      <div className="section-header">
+        <span><span className="section-icon">🎓</span><span className="section-title">Formation</span></span>
+        {!editing && <button className="btn btn-ghost" onClick={edit}>✏️ Modifier</button>}
+      </div>
+      <div className="section-body">
+        {editing ? (
+          <>
+            {entries.map((e, i) => (
+              <div className="entry-card" key={e.id}>
+                <div className="entry-card-header">
+                  <span className="entry-num">Formation {i+1}</span>
+                  {entries.length > 1 && <button className="btn btn-danger" onClick={() => delEntry(e.id)}>✕ Supprimer</button>}
+                </div>
+                <Field label="Établissement" value={e.school} onChange={v => setField(e.id,'school',v)} placeholder="Université de Paris"/>
+                <Field label="Diplôme / Filière" value={e.degree} onChange={v => setField(e.id,'degree',v)} placeholder="Master Informatique"/>
+                <div className="field-row">
+                  <Field label="Début" value={e.start} onChange={v => setField(e.id,'start',v)} placeholder="2020"/>
+                  <Field label="Fin" value={e.end} onChange={v => setField(e.id,'end',v)} placeholder="2022"/>
+                </div>
+              </div>
+            ))}
+            <button className="btn-add" onClick={addEntry}>+ Ajouter une formation</button>
+            <div className="btn-group">
+              <button className="btn btn-primary" onClick={submit}>✓ Enregistrer</button>
+            </div>
+          </>
+        ) : (
+          saved.length === 0
+            ? <p className="cv-empty">Aucune formation ajoutée.</p>
+            : saved.map(e => (
+              <div key={e.id} style={{marginBottom:'.75rem',fontSize:'.85rem',lineHeight:1.8}}>
+                <div style={{fontWeight:600,color:'var(--ink)'}}>{e.school}</div>
+                <div style={{color:'var(--ink2)'}}>{e.degree}</div>
+                {(e.start||e.end) && <div style={{color:'var(--ink3)',fontSize:'.78rem'}}>{e.start}{e.end ? ` — ${e.end}` : ''}</div>}
+              </div>
+            ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════
+   SECTION: EXPÉRIENCE
+══════════════════════════════════════ */
+function ExperienceSection() {
+  const blank = () => ({ id:uid(), company:'', role:'', tasks:'', start:'', end:'' });
+  const [entries, setEntries] = useState([blank()]);
+  const [editing, setEditing] = useState(true);
+  const [saved,   setSaved]   = useState([]);
+
+  const setField = (id, k, v) => setEntries(es => es.map(e => e.id===id ? {...e,[k]:v} : e));
+  const addEntry = () => setEntries(es => [...es, blank()]);
+  const delEntry = id => setEntries(es => es.filter(e => e.id !== id));
+  const submit = () => { setSaved(entries.filter(e => e.company)); setEditing(false); };
+  const edit   = () => { setEntries(saved.length ? [...saved] : [blank()]); setEditing(true); };
+
+  return (
+    <div className="section">
+      <div className="section-header">
+        <span><span className="section-icon">💼</span><span className="section-title">Expérience professionnelle</span></span>
+        {!editing && <button className="btn btn-ghost" onClick={edit}>✏️ Modifier</button>}
+      </div>
+      <div className="section-body">
+        {editing ? (
+          <>
+            {entries.map((e, i) => (
+              <div className="entry-card" key={e.id}>
+                <div className="entry-card-header">
+                  <span className="entry-num">Expérience {i+1}</span>
+                  {entries.length > 1 && <button className="btn btn-danger" onClick={() => delEntry(e.id)}>✕ Supprimer</button>}
+                </div>
+                <div className="field-row">
+                  <Field label="Entreprise" value={e.company} onChange={v => setField(e.id,'company',v)} placeholder="Google"/>
+                  <Field label="Poste" value={e.role} onChange={v => setField(e.id,'role',v)} placeholder="Dev Front-end"/>
+                </div>
+                <Field label="Responsabilités principales" type="textarea" value={e.tasks} onChange={v => setField(e.id,'tasks',v)} placeholder="• Développement de fonctionnalités&#10;• Code review&#10;• ..."/>
+                <div className="field-row">
+                  <Field label="Début" value={e.start} onChange={v => setField(e.id,'start',v)} placeholder="Jan 2022"/>
+                  <Field label="Fin (ou Présent)" value={e.end} onChange={v => setField(e.id,'end',v)} placeholder="Présent"/>
+                </div>
+              </div>
+            ))}
+            <button className="btn-add" onClick={addEntry}>+ Ajouter une expérience</button>
+            <div className="btn-group">
+              <button className="btn btn-primary" onClick={submit}>✓ Enregistrer</button>
+            </div>
+          </>
+        ) : (
+          saved.length === 0
+            ? <p className="cv-empty">Aucune expérience ajoutée.</p>
+            : saved.map(e => (
+              <div key={e.id} style={{marginBottom:'.75rem',fontSize:'.85rem',lineHeight:1.8}}>
+                <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap'}}>
+                  <span style={{fontWeight:600,color:'var(--ink)'}}>{e.role} — {e.company}</span>
+                  {(e.start||e.end) && <span style={{color:'var(--ink3)',fontSize:'.78rem'}}>{e.start}{e.end ? ` → ${e.end}` : ''}</span>}
+                </div>
+                {e.tasks && <div style={{color:'var(--ink2)',whiteSpace:'pre-wrap',marginTop:'.2rem'}}>{e.tasks}</div>}
+              </div>
+            ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════
+   CV PREVIEW (lit l'état depuis le DOM
+   via window — on utilise un store simple)
+══════════════════════════════════════ */
+
+/* Pour que le preview soit synchronisé, on élève l'état au niveau App */
+function App() {
+  /* ── Personal ── */
+  const initP = { name:'', email:'', phone:'', title:'', location:'' };
+  const [pForm, setPForm] = useState(initP);
+  const [pSaved, setPSaved] = useState(initP);
+  const [pEdit, setPEdit] = useState(true);
+  const setP = k => v => setPForm(f => ({...f,[k]:v}));
+  const submitP = () => { setPSaved({...pForm}); setPEdit(false); };
+  const editP   = () => { setPForm({...pSaved}); setPEdit(true); };
+
+  /* ── Education ── */
+  const blankE = () => ({ id:uid(), school:'', degree:'', start:'', end:'' });
+  const [eForms, setEForms] = useState([blankE()]);
+  const [eSaved, setESaved] = useState([]);
+  const [eEdit,  setEEdit]  = useState(true);
+  const setEField = (id,k,v) => setEForms(es => es.map(e => e.id===id?{...e,[k]:v}:e));
+  const addE = () => setEForms(es => [...es, blankE()]);
+  const delE = id => setEForms(es => es.filter(e => e.id!==id));
+  const submitE = () => { setESaved(eForms.filter(e=>e.school)); setEEdit(false); };
+  const editE   = () => { setEForms(eSaved.length?[...eSaved]:[blankE()]); setEEdit(true); };
+
+  /* ── Experience ── */
+  const blankX = () => ({ id:uid(), company:'', role:'', tasks:'', start:'', end:'' });
+  const [xForms, setXForms] = useState([blankX()]);
+  const [xSaved, setXSaved] = useState([]);
+  const [xEdit,  setXEdit]  = useState(true);
+  const setXField = (id,k,v) => setXForms(xs => xs.map(x => x.id===id?{...x,[k]:v}:x));
+  const addX = () => setXForms(xs => [...xs, blankX()]);
+  const delX = id => setXForms(xs => xs.filter(x => x.id!==id));
+  const submitX = () => { setXSaved(xForms.filter(x=>x.company)); setXEdit(false); };
+  const editX   = () => { setXForms(xSaved.length?[...xSaved]:[blankX()]); setXEdit(true); };
+
+  return (
+    <div className="app">
+      {/* ══ EDITOR ══ */}
+      <div className="editor">
+        <h1 className="editor-title">CV Builder</h1>
+        <p className="editor-sub">Remplis chaque section, puis clique sur Enregistrer.</p>
+
+        {/* Personal */}
+        <div className="section">
+          <div className="section-header">
+            <span><span className="section-icon">👤</span><span className="section-title">Informations personnelles</span></span>
+            {!pEdit && <button className="btn btn-ghost" onClick={editP}>✏️ Modifier</button>}
+          </div>
+          <div className="section-body">
+            {pEdit ? (
+              <>
+                <Field label="Nom complet" value={pForm.name} onChange={setP('name')} placeholder="Jean Dupont"/>
+                <Field label="Titre / Poste visé" value={pForm.title} onChange={setP('title')} placeholder="Développeur Web Full-Stack"/>
+                <div className="field-row">
+                  <Field label="Email" type="email" value={pForm.email} onChange={setP('email')} placeholder="jean@mail.com"/>
+                  <Field label="Téléphone" value={pForm.phone} onChange={setP('phone')} placeholder="+33 6 00 00 00"/>
+                </div>
+                <Field label="Localisation" value={pForm.location} onChange={setP('location')} placeholder="Paris, France"/>
+                <div className="btn-group"><button className="btn btn-primary" onClick={submitP}>✓ Enregistrer</button></div>
+              </>
+            ) : (
+              <div style={{fontSize:'.85rem',color:'var(--ink2)',lineHeight:2}}>
+                {pSaved.name && <div><strong style={{color:'var(--ink)'}}>Nom :</strong> {pSaved.name}</div>}
+                {pSaved.title && <div><strong style={{color:'var(--ink)'}}>Titre :</strong> {pSaved.title}</div>}
+                {pSaved.email && <div><strong style={{color:'var(--ink)'}}>Email :</strong> {pSaved.email}</div>}
+                {pSaved.phone && <div><strong style={{color:'var(--ink)'}}>Tél :</strong> {pSaved.phone}</div>}
+                {pSaved.location && <div><strong style={{color:'var(--ink)'}}>Lieu :</strong> {pSaved.location}</div>}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Education */}
+        <div className="section">
+          <div className="section-header">
+            <span><span className="section-icon">🎓</span><span className="section-title">Formation</span></span>
+            {!eEdit && <button className="btn btn-ghost" onClick={editE}>✏️ Modifier</button>}
+          </div>
+          <div className="section-body">
+            {eEdit ? (
+              <>
+                {eForms.map((e,i) => (
+                  <div className="entry-card" key={e.id}>
+                    <div className="entry-card-header">
+                      <span className="entry-num">Formation {i+1}</span>
+                      {eForms.length>1 && <button className="btn btn-danger" onClick={()=>delE(e.id)}>✕</button>}
+                    </div>
+                    <Field label="Établissement" value={e.school} onChange={v=>setEField(e.id,'school',v)} placeholder="Université de Paris"/>
+                    <Field label="Diplôme / Filière" value={e.degree} onChange={v=>setEField(e.id,'degree',v)} placeholder="Master Informatique"/>
+                    <div className="field-row">
+                      <Field label="Début" value={e.start} onChange={v=>setEField(e.id,'start',v)} placeholder="2020"/>
+                      <Field label="Fin" value={e.end} onChange={v=>setEField(e.id,'end',v)} placeholder="2022"/>
+                    </div>
+                  </div>
+                ))}
+                <button className="btn-add" onClick={addE}>+ Ajouter une formation</button>
+                <div className="btn-group"><button className="btn btn-primary" onClick={submitE}>✓ Enregistrer</button></div>
+              </>
+            ) : (
+              eSaved.length===0
+                ? <p style={{fontSize:'.82rem',color:'var(--ink3)'}}>Aucune formation.</p>
+                : eSaved.map(e=>(
+                  <div key={e.id} style={{marginBottom:'.6rem',fontSize:'.84rem',lineHeight:1.7}}>
+                    <div style={{fontWeight:600}}>{e.school}</div>
+                    <div style={{color:'var(--ink2)'}}>{e.degree}</div>
+                    {(e.start||e.end)&&<div style={{color:'var(--ink3)',fontSize:'.75rem'}}>{e.start}{e.end?` — ${e.end}`:''}</div>}
+                  </div>
+                ))
+            )}
+          </div>
+        </div>
+
+        {/* Experience */}
+        <div className="section">
+          <div className="section-header">
+            <span><span className="section-icon">💼</span><span className="section-title">Expérience professionnelle</span></span>
+            {!xEdit && <button className="btn btn-ghost" onClick={editX}>✏️ Modifier</button>}
+          </div>
+          <div className="section-body">
+            {xEdit ? (
+              <>
+                {xForms.map((x,i) => (
+                  <div className="entry-card" key={x.id}>
+                    <div className="entry-card-header">
+                      <span className="entry-num">Expérience {i+1}</span>
+                      {xForms.length>1 && <button className="btn btn-danger" onClick={()=>delX(x.id)}>✕</button>}
+                    </div>
+                    <div className="field-row">
+                      <Field label="Entreprise" value={x.company} onChange={v=>setXField(x.id,'company',v)} placeholder="Google"/>
+                      <Field label="Poste" value={x.role} onChange={v=>setXField(x.id,'role',v)} placeholder="Dev Front-end"/>
+                    </div>
+                    <Field label="Responsabilités" type="textarea" value={x.tasks} onChange={v=>setXField(x.id,'tasks',v)} placeholder={"• Développement React\n• Code review\n• Déploiement CI/CD"}/>
+                    <div className="field-row">
+                      <Field label="Début" value={x.start} onChange={v=>setXField(x.id,'start',v)} placeholder="Jan 2022"/>
+                      <Field label="Fin" value={x.end} onChange={v=>setXField(x.id,'end',v)} placeholder="Présent"/>
+                    </div>
+                  </div>
+                ))}
+                <button className="btn-add" onClick={addX}>+ Ajouter une expérience</button>
+                <div className="btn-group"><button className="btn btn-primary" onClick={submitX}>✓ Enregistrer</button></div>
+              </>
+            ) : (
+              xSaved.length===0
+                ? <p style={{fontSize:'.82rem',color:'var(--ink3)'}}>Aucune expérience.</p>
+                : xSaved.map(x=>(
+                  <div key={x.id} style={{marginBottom:'.75rem',fontSize:'.84rem',lineHeight:1.7}}>
+                    <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:'.25rem'}}>
+                      <span style={{fontWeight:600}}>{x.role}{x.company?` — ${x.company}`:''}</span>
+                      {(x.start||x.end)&&<span style={{color:'var(--ink3)',fontSize:'.75rem'}}>{x.start}{x.end?` → ${x.end}`:''}</span>}
+                    </div>
+                    {x.tasks&&<div style={{color:'var(--ink2)',whiteSpace:'pre-wrap'}}>{x.tasks}</div>}
+                  </div>
+                ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ══ PREVIEW ══ */}
+      <div className="preview">
+        <p className="preview-label">Aperçu du CV — mis à jour en temps réel</p>
+        <div className="cv">
+          {/* Header */}
+          <div className="cv-header">
+            <div className="cv-name">{pSaved.name || <span style={{color:'rgba(255,255,255,.2)',fontStyle:'italic'}}>Votre Nom</span>}</div>
+            {pSaved.title && <div style={{fontSize:'.9rem',color:'rgba(255,255,255,.6)',marginTop:'.25rem'}}>{pSaved.title}</div>}
+            <div className="cv-contacts">
+              {pSaved.email && <span className="cv-contact"><span className="ico">✉</span>{pSaved.email}</span>}
+              {pSaved.phone && <span className="cv-contact"><span className="ico">📞</span>{pSaved.phone}</span>}
+              {pSaved.location && <span className="cv-contact"><span className="ico">📍</span>{pSaved.location}</span>}
+            </div>
+          </div>
+
+          <div className="cv-body">
+            {/* Formation */}
+            {(eSaved.length > 0 || eEdit) && (
+              <div className="cv-section">
+                <div className="cv-section-title">Formation</div>
+                {eSaved.length === 0
+                  ? <p className="cv-empty">Remplis la section Formation…</p>
+                  : eSaved.map(e => (
+                    <div className="cv-entry" key={e.id}>
+                      <div className="cv-entry-header">
+                        <span className="cv-entry-title">{e.degree || '—'}</span>
+                        {(e.start||e.end) && <span className="cv-entry-date">{e.start}{e.end?` – ${e.end}`:''}</span>}
+                      </div>
+                      <div className="cv-entry-sub">{e.school}</div>
+                    </div>
+                  ))
+                }
+              </div>
+            )}
+
+            {/* Expérience */}
+            {(xSaved.length > 0 || xEdit) && (
+              <div className="cv-section">
+                <div className="cv-section-title">Expérience professionnelle</div>
+                {xSaved.length === 0
+                  ? <p className="cv-empty">Remplis la section Expérience…</p>
+                  : xSaved.map(x => (
+                    <div className="cv-entry" key={x.id}>
+                      <div className="cv-entry-header">
+                        <span className="cv-entry-title">{x.role || '—'}</span>
+                        {(x.start||x.end) && <span className="cv-entry-date">{x.start}{x.end?` – ${x.end}`:''}</span>}
+                      </div>
+                      <div className="cv-entry-sub">{x.company}</div>
+                      {x.tasks && <div className="cv-entry-desc">{x.tasks}</div>}
+                    </div>
+                  ))
+                }
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, type='text', placeholder='' }) {
+  if (type==='textarea') return (
+    <div className="field">
+      <label>{label}</label>
+      <textarea value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/>
+    </div>
+  );
+  return (
+    <div className="field">
+      <label>{label}</label>
+      <input type={type} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
